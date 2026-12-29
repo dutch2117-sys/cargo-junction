@@ -76,13 +76,13 @@ body[data-view="start"] .home { display: grid; gap: 12px; }
 @media (min-width: 760px) {
   body[data-view="start"] .home { grid-template-columns: minmax(310px,.8fr) minmax(0,1.25fr); align-items: stretch; min-height: min(690px,calc(100svh - 67px)); }
   body[data-view="start"] .map { grid-column: 2; grid-row: 1; min-height: 420px; }
-  body[data-view="start"] canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 66% center; }
+  body[data-view="start"] canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
   .welcome { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: center; }
 }
 body[data-view="home"] .map { min-height: 185px; }
 @media (min-aspect-ratio: 7/6) {
   body[data-view="home"] .map { height: max(220px,calc(100svh - 186px)); }
-  body[data-view="home"] canvas { height: 100%; object-fit: cover; object-position: center 57%; }
+  body[data-view="home"] canvas { height: 100%; object-fit: contain; background: #225353; }
 }
 @media (min-width: 1050px) and (min-height: 680px) {
   body[data-view="home"] canvas { object-fit: contain; background: #245e59; }
@@ -419,6 +419,12 @@ function forecast(s, job) {
 const canvas = document.getElementById('world');
 const ctx = canvas.getContext('2d', { alpha: false });
 const W = 520, H = 296;
+const BERTH_X = 463;
+const FIRST_PIER_Y = 210;
+const PIER_SPACING = 21;
+
+function pierY(slot) { return FIRST_PIER_Y + slot * PIER_SPACING; }
+function berthY(slot) { return pierY(slot) + 14; }
 const ground = document.createElement('canvas');
 ground.width = W;
 ground.height = H;
@@ -476,6 +482,25 @@ function future(g, x, y, w, h) {
   g.strokeRect(x + .5, y + .5, w, h);
   g.restore();
 }
+function road(g, x, y, w, h) {
+  box(g, '#a4aa87', x-1, y-1, w+2, h+2);
+  box(g, '#777e71', x, y, w, h);
+}
+function drawVillage(g) {
+  const front = 25, curb = 31;
+  const lots = [65, 89, 113, 137, 254, 278, 302, 326, 350];
+  const roofs = ['#bd765c', '#c8a06d', '#89948a', '#b88562'];
+  for (const [i,x] of lots.entries()) {
+    const w = i%3 === 1 ? 13 : 12;
+    const h = i%3 === 0 ? 11 : 10;
+    box(g, '#8faa69', x-4, 8, 22, curb-8);
+    box(g, '#bdba92', x+4, front-1, 4, curb-front+1);
+    box(g, '#6e965a', x-3, front-4, 2, 5);
+    box(g, '#789c5c', x+w+3, front-5, 2, 6);
+    building(g,x,front-h-2,w,h,roofs[i%roofs.length],'#895c4c');
+  }
+  road(g, 62, curb, 317, 5);
+}
 function buildMap(sites) {
   const key = ['rail','air','sea'].map(key => sites[key]?.slots || 0).join('');
   if (key === lastLayout) return;
@@ -504,24 +529,29 @@ function buildMap(sites) {
     const color = ['#7a9a60','#91ad70','#9ab47a','#78945e'][Math.floor(rand()*4)];
     box(g, color, rand()*440, rand()*258, 1+rand()*4, 1+rand()*2);
   }
-  box(g, '#7c8777', 2, 98, 395, 9);
-  box(g, '#a9aa83', 0, 98, 397, 1);
-  box(g, '#777e71', 373, 105, 9, 85);
-  box(g, '#777e71', 202, 185, 186, 9);
-  box(g, '#777e71', 200, 189, 9, 38);
-  for (let x = 0; x < 392; x += 12) box(g, '#a4aa8a', x, 102, 5, 1);
-  for (let y = 110; y < 184; y += 10) box(g, '#b1b193', 377, y, 1, 4);
-
   for (let i=0; i<110; i++) {
     const x = rand()*421, y = 5+rand()*246;
+    const size = 4+Math.floor(rand()*6);
     if (y > 21 && y < 205 && x > 14 && x < 398) continue;
-    tree(g,x,y,4+Math.floor(rand()*6), i%3 === 0);
+    if (x >= 54 && x <= 385 && y <= 40 && y > 11) continue;
+    tree(g,x,y,size,i%3===0);
   }
-  const houses = [[9,75],[28,80],[46,72],[9,86],[268,21],[286,21],[303,21],[323,22],[347,16]];
-  for (const [x,y] of houses) building(g,x,y,12,10,y%2 ? '#ca9a66' : '#be7860','#935d4e');
-  building(g, 216, 190, 34, 20, '#c19e65', '#946e4b');
-  building(g, 262, 187, 28, 20, '#93a39d', '#627c78');
-  for (let i = 0; i < 6; i++) container(g, 300 + i%3*12, 193+Math.floor(i/3)*8, ['#cfad64','#b37962','#6f9d98'][i%3]);
+
+  // The village street and the terminal yards connect to the same main road.
+  drawVillage(g);
+  road(g, 374, 35, 5, 64);
+  road(g, 394, 103, 8, 91);
+  road(g, 198, 188, 204, 6);
+  road(g, 198, 193, 7, 35);
+  road(g, 198, 223, 98, 6);
+  road(g, 0, 98, 402, 9);
+  for (let x = 0; x < 389; x += 12) box(g, '#a4aa8a', x, 102, 5, 1);
+  for (let y = 112; y < 184; y += 10) box(g, '#b1b193', 398, y, 1, 4);
+
+  box(g, '#a8a38a', 210, 216, 82, 7);
+  building(g, 216, 198, 34, 20, '#c19e65', '#946e4b');
+  building(g, 262, 198, 28, 20, '#93a39d', '#627c78');
+  for (let i = 0; i < 6; i++) container(g, 300 + i%3*12, 194+Math.floor(i/3)*8, ['#cfad64','#b37962','#6f9d98'][i%3]);
 
   if (sites.rail) {
     box(g, '#a99f83', 1, 35, 355, 46);
@@ -534,6 +564,7 @@ function buildMap(sites) {
       box(g, '#d6d7c6', start, y, 345-start, 1);
       box(g, '#555d5e', start, y + 3, 345-start, 1);
     }
+    box(g, '#aea88c', 195, 89, 48, 9);
     building(g, 199, 74, 43, 18, '#cc9563','#9a654b');
     for (let i = 0; i < 7; i++) container(g, 250+i*13, 82, ['#bf7864','#8e9b65','#789d9d'][i%3]);
   } else future(g, 64, 39, 277, 49);
@@ -555,31 +586,44 @@ function buildMap(sites) {
       box(g, '#d9ba69', x-12, 179, 24, 1);
       box(g, '#d9ba69', x, 170, 1, 10);
     }
+    road(g, 31, 198, 167, 5);
+    box(g, '#a3aa94', 30, 187, 25, 11);
+    box(g, '#a3aa94', 287, 170, 23, 18);
     building(g, 25, 171, 31, 20, '#93adaa','#647774');
     building(g, 282, 154, 31, 19, '#a9b4ab','#6b8786');
   } else future(g, 21, 115, 339, 61);
 
   for (let i=0; i<25; i++) {
     const x = 8 + rand()*183, y = 196+rand()*43;
-    if (x > 18 && x < 80 && y < 205) continue;
+    if (sites.air && x > 21 && y < 210) continue;
     tree(g,x,y,5+Math.floor(rand()*6),i%3===0);
   }
   if (!sites.sea) future(g, 341, 167, 67, 36);
   g.restore();
 
   if (sites.sea) {
-    box(g, '#52665f', 344, 198, 93, 17);
-    box(g, '#a7ad97', 339, 183, 98, 24);
-    box(g, '#e0c881', 340, 205, 97, 2);
-    building(g, 356, 169, 39, 19, '#82aaa4','#5a7b75');
-    for (let i=0; i<8; i++) container(g, 350+i%4*13, 195+Math.floor(i/4)*8, ['#c77d66','#729fb2','#c6ad65'][i%3]);
-    for (let lane=0;lane<sites.sea.slots;lane++) {
-      const y=212+lane*15;
-      box(g, '#5a6a65', 419, y+4, 70, 5);
-      box(g, '#b0b39b', 417, y, 72, 6);
-      for (let x=426;x<487;x+=9) box(g, '#e2c980', x, y+5, 4, 1);
+    const quayHeight = pierY(sites.sea.slots-1) + 6 - 192;
+    box(g, '#52665f', 344, 201, 90, 12);
+    box(g, '#a7ad97', 341, 194, 89, 12);
+    box(g, '#a3aa94', 347, 182, 42, 6);
+    building(g, 351, 164, 38, 18, '#82aaa4','#5a7b75');
+    for (let i=0; i<8; i++) container(g, 345+i%4*12, 195+Math.floor(i/4)*7, ['#c77d66','#729fb2','#c6ad65'][i%3]);
+
+    // Finger piers leave a clear lane of water alongside every berth.
+    box(g, '#475f5c', 415, 193, 17, quayHeight);
+    box(g, '#a0aa95', 416, 192, 13, quayHeight);
+    for (let slot=0;slot<sites.sea.slots;slot++) {
+      const y = pierY(slot);
+      box(g, '#4a6260', 421, y+4, 77, 3);
+      box(g, '#aeb29c', 421, y, 76, 5);
+      box(g, '#cbc6a0', 429, y, 67, 1);
+      box(g, '#586864', 430, y+5, 65, 1);
+      for (const x of [433,447,480,492]) {
+        box(g, '#3d5453', x, y+4, 2, 2);
+        box(g, '#d1b876', x, y+3, 2, 1);
+      }
     }
-    for (const x of [408,432]) {
+    for (const x of [408, 429]) {
       box(g, '#656957', x+1, 200, 11, 4);
       box(g, '#987640', x, 174, 4, 29);
       box(g, '#efbf66', x+1, 175, 2, 24);
@@ -605,20 +649,70 @@ function plane(g, x, y, large, flip) {
   box(g, '#d28359', 1,-7,5,2);
   g.restore();
 }
-function ship(g,x,y,large,flip) {
+function ship(g, x, y, large, moored = false, reversing = false) {
+  const stern = large ? -32 : -25;
+  const bow = large ? 33 : 25;
+  const beam = large ? 7 : 6;
+  if (moored) {
+    // Lines run from the pier to the bow and the aft quarter.
+    poly(g, '#d0c7a4', [[x-18,y-7],[x-16,y-7],[x-16,y-10],[x-17,y-10]]);
+    poly(g, '#d0c7a4', [[x+16,y-7],[x+17,y-7],[x+19,y-10],[x+18,y-10]]);
+  }
+
   g.save();
   g.translate(Math.round(x),Math.round(y));
-  g.scale(flip?-1:1,1);
-  const n = large ? 26 : 21;
-  poly(g,'#163e50',[[-n,6],[n-4,6],[n+2,0],[n-6,-7],[-n,-7]]);
-  poly(g,'#b75e45',[[-n,-6],[n-6,-6],[n,0],[n-5,5],[-n,5]]);
-  box(g,'#cebd94',-n+2,-4,n*2-11,8);
-  for (let i=-n+11; i<n-7; i+=7) {
-    box(g,i%2 ? '#6e9695':'#ac7058',i,-3,6,6);
-    box(g,'rgba(255,255,255,.24)',i,-3,6,1);
+  g.scale(-1,1);
+  if (!moored) {
+    const start = reversing ? bow+1 : stern-1;
+    const trail = reversing ? bow+10 : stern-12;
+    const wide = reversing ? 3 : 6;
+    poly(g,'#52959a',[[start,-1],[trail,-wide],[trail,wide],[start,2]]);
+    box(g,'#77aaa9',Math.min(start,trail),0,Math.abs(trail-start),1);
   }
-  box(g,'#ede3c7',-n+2,-4,7,7);
-  box(g,'#869d9e',-n+3,-3,5,2);
+  // Draw the waterline, then the rounded stern and tapering bow on top.
+  poly(g,'#184856',[[stern+3,-beam+2],[bow-11,-beam+2],[bow+1,0],
+    [bow-3,5],[bow-12,beam+2],[stern+4,beam+2],[stern-2,3],[stern-2,-2]]);
+  poly(g,large?'#244e62':'#a9533c',[[stern+4,-beam],[bow-13,-beam],
+    [bow-6,-beam+2],[bow-2,-2],[bow,0],[bow-2,2],[bow-7,beam-2],
+    [bow-15,beam],[stern+4,beam],[stern,beam-2],[stern,-beam+2]]);
+  box(g,large?'#9c584b':'#d48762',stern+4,beam-1,bow-stern-19,1);
+  const deck = large ? '#687f81' : '#aaa082';
+  poly(g,deck,[[stern+4,-beam+1],[bow-13,-beam+1],[bow-6,-3],[bow-3,0],
+    [bow-10,3],[bow-15,beam-2],[stern+4,beam-2],[stern+2,beam-3],[stern+2,-beam+3]]);
+  box(g,'#dbd4b5',bow-12,-2,3,3); // Foredeck winch
+  box(g,'#333f43',bow-6,-1,1,2);
+
+  if (large) {
+    const containers = ['#d29c5d','#ad6650','#85a69e','#c6b176'];
+    for (let bay=0;bay<4;bay++) {
+      const cx = stern+16+bay*8;
+      for (let row=0;row<2;row++) {
+        const cy = -5+row*5;
+        box(g,'#374e50',cx,cy+1,7,4);
+        box(g,containers[(bay+row*2)%containers.length],cx,cy,6,3);
+        box(g,'rgba(255,255,255,.25)',cx,cy,6,1);
+        box(g,'rgba(24,55,65,.4)',cx+1,cy+1,1,2);
+      }
+    }
+  } else {
+    for (let bay=0;bay<2;bay++) {
+      const cx = stern+17+bay*10;
+      box(g,'#5b6152',cx,-4,8,8);
+      box(g,bay?'#889782':'#73877f',cx,-4,7,6);
+      box(g,'#a9b0a0',cx+1,-3,5,1);
+    }
+    box(g,'#d5b372',stern+25,-4,1,9);
+    box(g,'#e0c285',stern+24,-2,5,1);
+  }
+
+  const aft=stern+5;
+  box(g,'#536c71',aft+2,-3,10,8);
+  box(g,'#e7dfc6',aft,-4,10,8);
+  box(g,'#fcf0d3',aft+4,-4,5,7);
+  box(g,'#3b6470',aft+8,-3,2,5);
+  box(g,'#59666a',aft+1,-3,2,3);
+  box(g,large?'#d28f62':'#b1674f',aft+1,-3,2,1);
+  box(g,'#e8e1c7',aft+5,-5,1,3); // Mast
   g.restore();
 }
 function train(g,x,y,large) {
@@ -648,10 +742,9 @@ function placeVehicle(key, v, slot, time) {
       break;
     case 'sea':
       if (moving) {
-        const at=out?p:1-p, x=mix(453,549,at), y=mix(221+slot*15,255+slot*4,at);
-        box(ctx,'#4e9a9f',x+(out?-43:23),y-2,20,1);
-        ship(ctx,x,y,v.type,!out);
-      } else ship(ctx,455,221+slot*15,v.type,false);
+        const progress = out ? p : 1-p;
+        ship(ctx,mix(BERTH_X,555,progress),berthY(slot),v.type,false,out);
+      } else ship(ctx,BERTH_X,berthY(slot),v.type,true);
       break;
     case 'rail':
       if (moving) {
@@ -676,15 +769,16 @@ function renderWorld(now, s) {
   }
   if (!s) {
     plane(ctx, 81,174,false,true);
-    ship(ctx,454,221,false,false);
-    ship(ctx,455,236,true,true);
+    ship(ctx,BERTH_X,berthY(0),false,true);
+    ship(ctx,BERTH_X,berthY(1),true,true);
     train(ctx,143,45,false);
   }
   for (const [key,site] of Object.entries(sites)) {
     const onSite=site.fleet.filter(v => usesSpace(v.task));
     if (!onSite.length && site.fleet.some(v=>!v.task)) onSite.push(site.fleet.find(v=>!v.task));
     for (const v of onSite) placeVehicle(key,v,v.task?.slot ?? 0,s ? Math.max(s.t, Date.now()/1000-s.started) : 0);
-    if (s && site.fleet.some(v=>v.task?.phase==='inbound-ready') && key==='sea') ship(ctx,495,268,false,true);
+    const holding = key==='sea' && site.fleet.find(v=>v.task?.phase==='inbound-ready');
+    if (holding) ship(ctx,482,168,holding.type);
   }
   const day = s ? ((s.t+508)%1440)/1440 : .38;
   const darkness = Math.max(0, Math.cos(day*2*Math.PI) - .4)*.58;
