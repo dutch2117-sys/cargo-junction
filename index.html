@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111d1b">
+<meta name="description" content="Run a growing freight terminal by rail, sea and air.">
+<title>Cargo Junction</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101b1b;
+  --panel: #192725;
+  --panel2: #202f2b;
+  --line: #34473d;
+  --text: #eff0db;
+  --muted: #aab8a4;
+  --lime: #d7e894;
+  --gold: #e7c486;
+  --ink: #17231b;
+  --serif: Georgia, 'Times New Roman', serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--bg); }
+body { min-width: 280px; margin: 0; color: var(--text); }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+button:focus-visible, summary:focus-visible, h1:focus-visible, h2:focus-visible, h3:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+button:not(:disabled), summary { cursor: pointer; }
+button:disabled { cursor: default; }
+button { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+h1 { font: normal clamp(2.8rem,7.2vw,6.8rem)/.91 var(--serif); letter-spacing: -.071em; }
+h2 { font: normal clamp(2rem,6vw,3.9rem)/1.02 var(--serif); letter-spacing: -.055em; }
+h3 { font-size: 1.05rem; line-height: 1.25; letter-spacing: -.016em; }
+small { font-size: .75rem; }
+.top { position: sticky; z-index: 10; top: 0; border-bottom: 1px solid var(--line); background: #111d1b; padding: env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left)); }
+.top-inner { margin: auto; max-width: 1450px; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.identity, .stats, .tools { display: flex; align-items: center; gap: 12px; }
+.brand { border: 0; padding: 0; background: transparent; display: inline-flex; text-align: left; align-items: center; gap: 9px; font-weight: 800; letter-spacing: -.045em; white-space: nowrap; font-size: 1.13rem; }
+.logo { position: relative; width: 22px; height: 18px; display: inline-block; flex: none; color: var(--lime); background: linear-gradient(currentColor,currentColor) 2px 13px/18px 2px no-repeat; }
+.logo::before, .logo::after { content: ''; position: absolute; top: 2px; height: 8px; width: 8px; background: currentColor; }
+.logo::before { left: 2px; } .logo::after { left: 12px; top: 5px; }
+.menu-button, .plain { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.menu-button { width: 42px; height: 42px; display: grid; place-content: center; gap: 4px; }
+.menu-button span { display: block; width: 16px; height: 1px; background: var(--text); }
+.plain { padding: 9px 12px; }
+.stats { gap: 21px; font-variant-numeric: tabular-nums; }
+.stat { display: grid; gap: 2px; min-width: 59px; }
+.stat + .stat { border-left: 1px solid var(--line); padding-left: 20px; }
+.kicker, .stat-label, .badge { text-transform: uppercase; letter-spacing: .12em; font-size: .66rem; font-weight: 780; }
+.stat-label, .kicker { color: var(--muted); }
+.stat strong { font-size: .94rem; color: var(--lime); white-space: nowrap; }
+#clock { color: var(--text); }
+.drawer { position: absolute; left: max(18px,env(safe-area-inset-left)); top: 100%; width: min(320px,calc(100vw - 36px)); padding: 8px; background: #1a2824; border: 1px solid var(--line); border-radius: 0 0 8px 8px; box-shadow: 0 10px 36px #091211b0; }
+.drawer button { width: 100%; display: flex; justify-content: space-between; padding: 13px 12px; border: 0; background: transparent; text-align: left; border-radius: 5px; }
+.drawer button:hover, .drawer [aria-current="page"] { background: #304336; color: var(--lime); }
+.home { max-width: 1450px; margin: auto; padding: clamp(12px,2vw,27px) max(14px,env(safe-area-inset-right)) max(25px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+.map { position: relative; isolation: isolate; overflow: hidden; border-radius: 8px; border: 1px solid #82926977; background: #2c7983; }
+canvas { display: block; width: 100%; aspect-ratio: 520/296; image-rendering: pixelated; }
+.map::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 65px #0b1e1448; }
+.map-head { position: absolute; z-index: 2; left: 16px; top: 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+.map-tag { color: #f4f0d3; background: #14251fe8; border: 1px solid #f2f0c84d; padding: 7px 9px; border-radius: 4px; }
+.map-tag.active { color: var(--lime); }
+.welcome { position: relative; padding: clamp(20px,4.6vw,62px) clamp(15px,5vw,75px); border: 1px solid var(--line); border-radius: 8px; background: #14221e; }
+.welcome .kicker { color: var(--lime); margin-bottom: 12px; }
+.welcome p { max-width: 41ch; line-height: 1.6; margin: 15px 0 20px; color: #c9d4bf; font-size: clamp(.91rem,1.4vw,1.06rem); }
+.starters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; max-width: 545px; }
+.starter { min-height: 90px; text-align: left; padding: 13px; display: grid; gap: 4px; background: #22342a; border: 1px solid #4d6650; border-radius: 6px; }
+.starter:hover { background: #354a35; border-color: var(--lime); }
+.starter strong { color: var(--lime); }
+.starter small { color: var(--muted); }
+.start-icon { font-size: 1.25rem; color: var(--gold); line-height: 1; }
+body[data-view="start"] .home { display: grid; gap: 12px; }
+@media (min-width: 760px) {
+  body[data-view="start"] .home { grid-template-columns: minmax(310px,.8fr) minmax(0,1.25fr); align-items: stretch; min-height: min(690px,calc(100svh - 67px)); }
+  body[data-view="start"] .map { grid-column: 2; grid-row: 1; min-height: 420px; }
+  body[data-view="start"] canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 66% center; }
+  .welcome { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: center; }
+}
+body[data-view="home"] .map { min-height: 185px; }
+@media (min-aspect-ratio: 7/6) {
+  body[data-view="home"] .map { height: max(220px,calc(100svh - 186px)); }
+  body[data-view="home"] canvas { height: 100%; object-fit: cover; object-position: center 57%; }
+}
+@media (min-width: 1050px) and (min-height: 680px) {
+  body[data-view="home"] canvas { object-fit: contain; background: #245e59; }
+}
+.ops { margin-top: 12px; display: grid; grid-template-columns: minmax(195px,1.23fr) repeat(3,minmax(0,1fr)); gap: 8px; }
+.ops button { padding: 9px 11px; min-height: 53px; text-align: left; display: grid; align-content: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.ops button:hover { border-color: #7d966c; }
+.ops strong { font-size: .83rem; }
+.ops small { color: var(--muted); }
+.ops button:first-child { background: #2a3a28; border-color: #56694a; color: var(--lime); }
+#hint { margin-top: 12px; color: var(--muted); font-size: .82rem; line-height: 1.55; }
+.page { max-width: 1160px; margin: auto; padding: clamp(16px,4vw,45px) max(14px,env(safe-area-inset-right)) max(35px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+.page-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 21px; }
+.page-head .kicker { margin-bottom: 5px; }
+.page-head .plain { flex: none; font-size: .76rem; color: var(--muted); }
+.section { margin: 22px 0; }
+.section h3 { margin-bottom: 11px; }
+.grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 14px; }
+.card > h3 { margin-bottom: 6px; }
+.card p, .secondary { color: var(--muted); font-size: .84rem; line-height: 1.45; }
+.card .action { margin-top: 12px; }
+.client { display: flex; align-items: center; gap: 8px; color: var(--muted); margin-bottom: 11px; line-height: 1.25; font-size: .77rem; font-weight: 650; }
+.monogram { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 4px; background: #455638; color: #e4ecc2; font-size: .65rem; font-weight: 800; letter-spacing: .06em; }
+.clay { background: #674b3e; color: #f5d5b9; } .blue { background: #355456; color: #c3e4dd; }
+.badge { display: inline-block; border: 1px solid #405647; color: #b5c6af; border-radius: 4px; padding: 4px 6px; margin-top: 10px; }
+.badge + .badge { margin-left: 4px; }
+.route { padding-top: 8px; }
+.route strong { color: var(--text); font-weight: 640; }
+.totals { margin-top: 13px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.credit { color: var(--lime); font-weight: 760; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.action { border: 1px solid #b9ca8a; background: var(--lime); color: var(--ink); border-radius: 5px; padding: 8px 10px; min-height: 38px; font-size: .8rem; font-weight: 760; }
+.action:hover:not(:disabled) { background: #f2f8bd; }
+.action:disabled { color: #a7b59e; background: #28392f; border-color: #435748; }
+.card .action { width: 100%; }
+.accent { color: var(--gold) !important; }
+.notice { padding: 13px 14px; border: 1px solid var(--line); border-radius: 6px; background: #202d25; color: #c5cdb8; font-size: .86rem; line-height: 1.45; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row p { margin-top: 3px; }
+.row .action { margin: 0; width: auto; white-space: nowrap; }
+.number { color: var(--gold); font-variant-numeric: tabular-nums; }
+.track { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; }
+.chip { padding: 4px 7px; font-size: .72rem; color: var(--muted); background: #273b32; border-radius: 4px; }
+.chip[data-live] { color: var(--lime); }
+.fleet-meta { margin-top: 11px; }
+.tabbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tabbar button { background: var(--panel); border: 1px solid var(--line); padding: 9px 12px; border-radius: 5px; color: var(--muted); font-size: .83rem; }
+.tabbar [aria-pressed="true"] { color: var(--lime); background: #2b3f33; border-color: #627a59; }
+details { margin-top: 14px; }
+summary { color: var(--muted); font-size: .85rem; padding: 5px 0; }
+.toast { position: fixed; bottom: max(14px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 12; background: #e1edb0; color: #152319; border: 1px solid #bed08e; border-radius: 5px; box-shadow: 0 4px 24px #0c1413b0; padding: 9px 14px; font-weight: 750; font-size: .86rem; max-width: calc(100vw - 26px); width: max-content; }
+@media(max-width: 850px) { .grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 530px) {
+  .top-inner { min-height: 55px; gap: 7px; } .top { padding-right: max(10px,env(safe-area-inset-right)); padding-left: max(10px,env(safe-area-inset-left)); }
+  .identity, .brand { gap: 6px; } .brand { font-size: .91rem; } .logo { display: none; } .menu-button { width: 36px; height: 36px; }
+  .stats { gap: 8px; } .stat + .stat { padding-left: 8px; } .stat { min-width: 0; } .stat-label { font-size: .55rem; } .stat strong { font-size: .77rem; } .time-stat { display: none; }
+  .home { padding-inline: 10px; } .map-head { top: 8px; left: 8px; } .map-tag { padding: 4px 6px; font-size: .57rem; }
+  .ops { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; } .ops button { padding-inline: 7px; } .ops button:first-child { grid-column: 1/-1; min-height: 44px; }
+  .grid { grid-template-columns: 1fr; } .card { padding: 13px; }
+  body[data-view="start"] .home { display: flex; flex-direction: column-reverse; }
+  .drawer { left: 10px; }
+}
+@media(max-height: 450px) and (orientation: landscape) {
+  .top-inner { min-height: 44px; } .menu-button { width: 34px; height: 34px; } .home { padding-top: 8px; }
+  .welcome { padding: 14px; } body[data-view="start"] .map { min-height: 280px; }
+  body[data-view="home"] .map { height: max(160px,calc(100svh - 123px)); min-height: 0; }
+  .ops { margin-top: 6px; } .ops button { min-height: 43px; padding-block: 5px; }
+}
+@media(prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body data-view="start">
+<header class="top">
+  <div class="top-inner">
+    <div class="identity">
+      <button class="menu-button" id="menu-toggle" aria-label="Navigation" aria-controls="drawer" aria-expanded="false" hidden><span></span><span></span><span></span></button>
+      <button class="brand" data-view-to="home" disabled><span class="logo" aria-hidden="true"></span>Cargo Junction</button>
+    </div>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><span class="stat-label">Credits</span><strong id="cash"></strong></div>
+      <div class="stat"><span class="stat-label">Reputation</span><strong id="rank"></strong></div>
+      <div class="stat time-stat"><span class="stat-label">Local time</span><strong id="clock"></strong></div>
+    </div>
+  </div>
+  <nav class="drawer" id="drawer" aria-label="Game menu" hidden>
+    <button data-view-to="home">Terminal view</button>
+    <button data-view-to="contracts">Contracts</button>
+    <button data-view-to="shipments">Shipments <span class="credit" id="menu-active"></span></button>
+    <button data-view-to="fleet">Fleet &amp; traffic</button>
+    <button data-view-to="upgrades">Expansion</button>
+  </nav>
+</header>
+<main id="home" class="home">
+  <div class="map">
+    <canvas width="520" height="296" id="world" role="img" aria-label="Animated pixel-art view of Cargo Junction. Open Fleet &amp; traffic for live vehicle status."></canvas>
+    <div class="map-head" id="map-head" hidden><span class="map-tag kicker active" id="terminal-name" tabindex="-1">Home terminal</span></div>
+  </div>
+  <section class="welcome" id="welcome" aria-labelledby="start-title">
+    <p class="kicker">Freight terminal simulator</p>
+    <h1 id="start-title">Cargo<br>Junction</h1>
+    <p>Choose your first terminal. Haul freight for local businesses and grow into an international carrier.</p>
+    <div class="starters">
+      <button class="starter" data-action="start" data-val="sea"><span class="start-icon" aria-hidden="true">≋</span><strong>Start with a dock</strong><small>One coastal freighter</small></button>
+      <button class="starter" data-action="start" data-val="air"><span class="start-icon" aria-hidden="true">✈</span><strong>Start with an airstrip</strong><small>One cargo turboprop</small></button>
+    </div>
+  </section>
+  <div class="ops" id="ops" hidden></div>
+  <p id="hint" hidden></p>
+</main>
+<main class="page" id="page" hidden></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript>Cargo Junction needs JavaScript to run.</noscript>
+<script>
+'use strict';
+const MODES = {
+  sea: { name: 'Sea', terminal: 'Harbor', entry: 'Channel', spaces: 'Berths', icon: 'ship', unlock: 1000, gate: 12, handling: 11,
+    types: [{ name: 'Coastal Freighter', capacity: 32, price: 580 }, { name: 'Container Feeder', capacity: 96, price: 1650 }] },
+  air: { name: 'Air', terminal: 'Airfield', entry: 'Runway', spaces: 'Stands', icon: 'plane', unlock: 1000, gate: 10, handling: 7,
+    types: [{ name: 'Cargo Turboprop', capacity: 20, price: 560 }, { name: 'Cargo Jet', capacity: 52, price: 1580 }] },
+  rail: { name: 'Rail', terminal: 'Rail Yard', entry: 'Junction', spaces: 'Tracks', icon: 'train', unlock: 875, gate: 10, handling: 9,
+    types: [{ name: 'Shortline Freight', capacity: 42, price: 540 }, { name: 'Long-Haul Freight', capacity: 118, price: 1700 }] },
+};
+const CLIENTS = {
+  harbor: { name: 'Harbor & Field Supply', rank: 0, mark: 'HF', color: 'olive' },
+  cedar: { name: 'Cedar Mill Co.', rank: 0, mark: 'CM', color: 'clay' },
+  relay: { name: 'Relay Electronics', rank: 0, mark: 'RE', color: 'blue' },
+  prairie: { name: 'Prairie Harvest Co-op', rank: 0, mark: 'PH', color: 'olive' },
+  summit: { name: 'Summit Machinery', rank: 1, mark: 'SM', color: 'clay' },
+  greencast: { name: 'Greencast Outfitters', rank: 1, mark: 'GO', color: 'blue' },
+  meridian: { name: 'Meridian Retail', rank: 2, mark: 'MR', color: 'olive' },
+  atlas: { name: 'Atlas Industrial', rank: 3, mark: 'AI', color: 'clay' },
+};
+const RANKS = [
+  { name: 'Local', at: 0 }, { name: 'Regional', at: 6 },
+  { name: 'National', at: 18 }, { name: 'Global', at: 36 },
+];
+const JOBS = [
+  ['harbor-sea','harbor','Restock the island store','Hardware',24,'Junction','Gull Island',255,0,0,[['sea',19]]],
+  ['harbor-air','harbor','Restock the island store','Hardware',12,'Junction','Gull Island',245,0,0,[['air',16]]],
+  ['cedar-sea','cedar','Deliver a lumber order','Lumber',31,'Junction','North Quay',285,0,0,[['sea',27]]],
+  ['relay-air','relay','Fly a replacement kit','Electronics',14,'Junction','Westhaven',270,65,42,[['air',20]]],
+  ['prairie-rail','prairie','Move the grain harvest','Bagged grain',38,'Junction','Cedar Crossing',305,0,0,[['rail',24]]],
+  ['summit-rail','summit','Supply the maintenance depot','Machine parts',40,'Junction','Red Bluff',390,90,50,[['rail',30]]],
+  ['summit-air','summit','Deliver an urgent pump','Machine parts',18,'Junction','Westhaven',375,105,44,[['air',21]]],
+  ['summer-shore','greencast','Stock the harbor shops','Outdoor goods',30,'Junction','North Quay',405,65,55,[['sea',29]]],
+  ['camp-rail-sea','greencast','Supply the island outfitters','Camping gear',30,'Cedar Crossing','Gull Island',645,145,123,[['rail',19],['sea',22]]],
+  ['camp-sea-air','greencast','Supply the mountain lodges','Camping gear',16,'North Quay','Pine Ridge',610,150,115,[['sea',20],['air',16]]],
+  ['camp-rail-air','greencast','Move a seasonal merch order','Apparel',18,'Red Bluff','Westhaven',640,150,116,[['rail',21],['air',21]]],
+  ['meridian-sea','meridian','Restock the coastal warehouse','Retail containers',82,'Junction','North Quay',950,225,76,[['sea',40]]],
+  ['meridian-rail','meridian','Refill the distribution center','Retail containers',104,'Junction','Red Bluff',1005,240,80,[['rail',36]]],
+  ['meridian-air','meridian','Replenish sold-out stores','Retail stock',46,'Junction','Pine Ridge',985,230,61,[['air',29]]],
+  ['atlas-sea-rail','atlas','Deliver a factory expansion','Machinery',82,'North Quay','Red Bluff',1630,415,179,[['sea',44],['rail',37]]],
+  ['atlas-rail-air','atlas','Deliver an industrial retrofit','Components',46,'Cedar Crossing','Pine Ridge',1510,420,156,[['rail',39],['air',25]]],
+].map(([id, client, title, cargo, volume, from, to, pay, bonus, window, legs]) =>
+  ({ id, client, title, cargo, volume, from, to, pay, bonus, window, legs }));
+const JOB_INDEX = Object.fromEntries(JOBS.map(job => [job.id, job]));
+const RECURRING_INTERVAL = 150;
+const ACTIVE_LIMIT = 12;
+const MAX_FLEET = 5;
+const MAX_SPACES = 4;
+const MAX_GATE_LEVEL = 4;
+const phaseNames = {
+  loading: 'Loading', ready: 'Waiting to depart', outbound: 'Departing',
+  away: 'En route', returning: 'Returning', inbound: 'Arriving', unloading: 'Unloading',
+};
+
+function terminal() { return { slots: 1, gate: 1, fleet: [{ type: 0, task: null }] }; }
+function newGame(start, clock) {
+  return { version: 1, start, started: clock, t: 0, cash: 375, rep: 0, nextId: 1,
+    terminals: { [start]: terminal() }, shipments: [], clients: {}, delivered: 0,
+    earned: 0, history: [], agreement: { enabled: false, due: 0 } };
+}
+function rankIndex(s) { return RANKS.findLastIndex(rank => s.rep >= rank.at); }
+function gateTime(key, level) { return Math.ceil(MODES[key].gate / (1 + (level - 1) * 0.38)); }
+function gateRate(key, level) { return Math.floor(60 / gateTime(key, level)); }
+function spaceCost(key, t) { return 450 + t.slots * 240 + (key === 'sea' ? 120 : 0); }
+function gateCost(t) { return 490 + t.gate * 270; }
+function recurringJob(s) { return JOB_INDEX['harbor-' + s.start]; }
+function hasAgreement(s) { return (s.clients.harbor || 0) >= 3; }
+function importLeg(job, i) { return job.legs.length > 1 && i === 0; }
+function fits(s, job) {
+  if (rankIndex(s) < CLIENTS[job.client].rank) return 'Requires ' + RANKS[CLIENTS[job.client].rank].name + ' reputation';
+  for (const [key] of job.legs) {
+    const site = s.terminals[key];
+    if (!site) return 'Build the ' + MODES[key].terminal;
+    if (!site.fleet.some(v => MODES[key].types[v.type].capacity >= job.volume)) return 'Needs a larger ' + MODES[key].name.toLowerCase() + ' vehicle';
+  }
+  return '';
+}
+function take(s, job, recurring = false) {
+  if (fits(s, job) || s.shipments.length >= ACTIVE_LIMIT) return null;
+  const trip = { id: s.nextId++, job: job.id, leg: 0, stage: 'queued', since: s.t,
+    taken: s.t, recurring };
+  s.shipments.push(trip);
+  return trip;
+}
+function deliver(s, trip, job) {
+  const onTime = !job.window || s.t <= trip.taken + job.window;
+  const bonus = onTime ? job.bonus : 0;
+  const pay = job.pay + bonus;
+  s.cash += pay;
+  s.earned += pay;
+  s.delivered++;
+  s.rep += 1 + Number(job.legs.length > 1) + Number(bonus > 0);
+  s.clients[job.client] = (s.clients[job.client] || 0) + 1;
+  s.history.unshift({ id: trip.id, job: job.id, at: s.t, pay, bonus, recurring: trip.recurring, elapsed: s.t - trip.taken });
+  s.history.splice(16);
+  s.shipments.splice(s.shipments.indexOf(trip), 1);
+  if (trip.recurring) s.agreement.due = Math.max(s.agreement.due, s.t + 12);
+}
+function stage(vehicle, phase, time, duration = 0) {
+  Object.assign(vehicle.task, { phase, start: time, until: duration ? time + duration : null });
+}
+function finishEvents(s) {
+  for (const [key, site] of Object.entries(s.terminals)) {
+    for (const vehicle of site.fleet) {
+      const task = vehicle.task;
+      if (!task || task.until === null || task.until > s.t) continue;
+      const trip = s.shipments.find(item => item.id === task.trip);
+      const job = JOB_INDEX[task.job];
+      const isImport = importLeg(job, task.leg);
+      const travel = job.legs[task.leg][1];
+      switch (task.phase) {
+        case 'loading': stage(vehicle, 'ready', s.t); break;
+        case 'outbound':
+          task.slot = null;
+          stage(vehicle, 'away', s.t, travel);
+          break;
+        case 'away':
+          if (!isImport && trip) deliver(s, trip, job);
+          stage(vehicle, 'returning', s.t, travel + (isImport ? 6 : 3));
+          break;
+        case 'returning': stage(vehicle, 'inbound-ready', s.t); break;
+        case 'inbound': stage(vehicle, 'unloading', s.t, MODES[key].handling); break;
+        case 'unloading':
+          if (isImport && trip) {
+            trip.leg++;
+            trip.stage = 'queued';
+            trip.since = s.t;
+          }
+          vehicle.task = null;
+          break;
+      }
+    }
+  }
+}
+function usesSpace(task) {
+  return task && ['loading', 'ready', 'outbound', 'inbound', 'unloading'].includes(task.phase);
+}
+function placeUsed(site) { return site.fleet.filter(v => usesSpace(v.task)).length; }
+function freeSlot(site) {
+  const used = new Set(site.fleet.map(v => v.task?.slot));
+  for (let i = 0; i < site.slots; i++) if (!used.has(i)) return i;
+  return null;
+}
+function startEvents(s) {
+  const a = s.agreement;
+  if (a.enabled && a.due <= s.t && !s.shipments.some(trip => trip.recurring)) {
+    const trip = take(s, recurringJob(s), true);
+    a.due = s.t + (trip ? RECURRING_INTERVAL : 15);
+  }
+  for (const [key, site] of Object.entries(s.terminals)) {
+    let spaces = placeUsed(site);
+    const hasMovement = site.fleet.some(v => v.task && ['outbound', 'inbound'].includes(v.task.phase));
+    if (!hasMovement) {
+      const queued = site.fleet.filter(v => v.task &&
+        (v.task.phase === 'ready' || (v.task.phase === 'inbound-ready' && spaces < site.slots)));
+      queued.sort((a, b) => a.task.start - b.task.start);
+      const next = queued[0];
+      if (next) {
+        const inbound = next.task.phase === 'inbound-ready';
+        if (inbound) {
+          next.task.slot = freeSlot(site);
+          spaces++;
+        }
+        stage(next, inbound ? 'inbound' : 'outbound', s.t, gateTime(key, site.gate));
+      }
+    }
+    if (spaces >= site.slots) continue;
+    const waiting = s.shipments.filter(trip => trip.stage === 'queued' && JOB_INDEX[trip.job].legs[trip.leg][0] === key)
+      .sort((a, b) => a.since - b.since || a.id - b.id);
+    for (const trip of waiting) {
+      if (spaces >= site.slots) break;
+      const job = JOB_INDEX[trip.job];
+      const vehicle = site.fleet.filter(v => !v.task && MODES[key].types[v.type].capacity >= job.volume)
+        .sort((a, b) => a.type - b.type)[0];
+      if (!vehicle) continue;
+      vehicle.task = { trip: trip.id, job: job.id, leg: trip.leg, slot: freeSlot(site) };
+      trip.stage = 'assigned';
+      stage(vehicle, 'loading', s.t, importLeg(job, trip.leg) ? 3 : MODES[key].handling);
+      spaces++;
+    }
+  }
+}
+function nextEvent(s) {
+  let next = Infinity;
+  if (s.agreement.enabled && !s.shipments.some(trip => trip.recurring)) next = s.agreement.due;
+  for (const site of Object.values(s.terminals)) {
+    for (const { task } of site.fleet) if (task?.until != null) next = Math.min(next, task.until);
+  }
+  return next;
+}
+function advance(s, target, limit = Infinity) {
+  if (target < s.t) return false;
+  let changed = false;
+  let steps = 0;
+  for (let next = nextEvent(s); next <= target && steps < limit; next = nextEvent(s)) {
+    s.t = Math.max(s.t, next);
+    finishEvents(s);
+    startEvents(s);
+    changed = true;
+    steps++;
+  }
+  if (nextEvent(s) > target) s.t = target;
+  return changed;
+}
+function forecast(s, job) {
+  const copy = JSON.parse(JSON.stringify(s));
+  const trip = take(copy, job);
+  if (!trip) return null;
+  startEvents(copy);
+  const cap = s.t + 5400;
+  for (let next = nextEvent(copy); next <= cap; next = nextEvent(copy)) {
+    advance(copy, next);
+    const done = copy.history.find(item => item.id === trip.id);
+    if (done) return done.at - s.t;
+  }
+  return null;
+}
+
+// Fixed-resolution, original pixel art. World features use the same layout as the vehicle paths.
+const canvas = document.getElementById('world');
+const ctx = canvas.getContext('2d', { alpha: false });
+const W = 520, H = 296;
+const ground = document.createElement('canvas');
+ground.width = W;
+ground.height = H;
+const base = ground.getContext('2d');
+let lastLayout = '';
+
+function box(g, c, x, y, w, h) {
+  g.fillStyle = c;
+  g.fillRect(Math.round(x), Math.round(y), w, h);
+}
+function poly(g, c, points) {
+  g.fillStyle = c;
+  g.beginPath();
+  points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath();
+  g.fill();
+}
+function randomize(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+function tree(g, x, y, size, tone = 0) {
+  const shades = tone ? ['#335d3c','#527f49','#84a858'] : ['#325d45','#457b52','#6a9a5d'];
+  box(g, '#42624d', x - size + 3, y + 4, size * 2, 4);
+  box(g, '#725d3b', x - 1, y, 2, 7);
+  poly(g, shades[0], [[x, y-size-5],[x+size,y+3],[x-size,y+3]]);
+  poly(g, shades[1], [[x-1,y-size-5],[x+size-2,y+1],[x-size+1,y+1]]);
+  poly(g, shades[2], [[x-1,y-size-4],[x+1,y-size+1],[x-size+3,y-1]]);
+}
+function building(g, x, y, w, h, roof, trim) {
+  box(g, '#566954', x + 5, y + 6, w + 2, h + 2);
+  box(g, '#d7c9a0', x, y + 4, w, h);
+  box(g, '#a89272', x, y + h - 2, w, 6);
+  box(g, trim, x - 2, y - 1, w + 4, h - 5);
+  box(g, roof, x - 1, y - 2, w + 2, h - 7);
+  box(g, 'rgba(255,255,255,.22)', x, y - 1, w, 2);
+  for (let i = 3; i < w; i += 8) box(g, 'rgba(29,47,50,.17)', x + i, y + 2, 1, h - 11);
+  for (let i = 4; i < w - 3; i += 11) {
+    box(g, '#394952', x + i, y + h - 5, 5, 5);
+    box(g, '#80949b', x + i, y + h - 5, 5, 1);
+  }
+}
+function container(g, x, y, tone) {
+  box(g, '#394e4a', x + 1, y + 2, 11, 6);
+  box(g, tone, x, y, 11, 6);
+  box(g, 'rgba(255,255,255,.28)', x, y, 11, 1);
+  for (let i = 2; i < 11; i += 2) box(g, 'rgba(20,30,39,.2)', x + i, y + 1, 1, 4);
+}
+function future(g, x, y, w, h) {
+  g.save();
+  g.strokeStyle = '#c9cf9a';
+  g.setLineDash([3, 4]);
+  g.strokeRect(x + .5, y + .5, w, h);
+  g.restore();
+}
+function buildMap(sites) {
+  const key = ['rail','air','sea'].map(key => sites[key]?.slots || 0).join('');
+  if (key === lastLayout) return;
+  lastLayout = key;
+  const g = base, rand = randomize(87);
+  box(g, '#256f7c', 0, 0, W, H);
+  for (let y = 0; y < H; y += 4) {
+    const color = ['#246d7b','#267582','#2c7c87','#2f7c86'][Math.floor(rand() * 4)];
+    box(g, color, 0, y, W, 3);
+  }
+  for (let i = 0; i < 1450; i++) {
+    box(g, rand() < .3 ? '#418b91' : '#307b87', rand() * W, rand() * H, 2 + rand() * 7, 1);
+  }
+  const coast = [[0,0],[432,0],[432,24],[426,24],[426,46],[417,46],[417,68],[409,68],[409,105],
+    [415,105],[415,137],[423,137],[423,163],[437,163],[437,185],[420,185],[420,206],[340,206],
+    [340,220],[299,220],[299,232],[226,232],[226,243],[175,243],[175,250],[107,250],[107,257],[0,257]];
+  poly(g, '#409699', coast.map(([x,y]) => [x+5,y+5]));
+  poly(g, '#bbbc77', coast.map(([x,y]) => [x+2,y+2]));
+  poly(g, '#87a466', coast);
+  g.save();
+  g.beginPath();
+  coast.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
+  g.closePath();
+  g.clip();
+  for (let i = 0; i < 2550; i++) {
+    const color = ['#7a9a60','#91ad70','#9ab47a','#78945e'][Math.floor(rand()*4)];
+    box(g, color, rand()*440, rand()*258, 1+rand()*4, 1+rand()*2);
+  }
+  box(g, '#7c8777', 2, 98, 395, 9);
+  box(g, '#a9aa83', 0, 98, 397, 1);
+  box(g, '#777e71', 373, 105, 9, 85);
+  box(g, '#777e71', 202, 185, 186, 9);
+  box(g, '#777e71', 200, 189, 9, 38);
+  for (let x = 0; x < 392; x += 12) box(g, '#a4aa8a', x, 102, 5, 1);
+  for (let y = 110; y < 184; y += 10) box(g, '#b1b193', 377, y, 1, 4);
+
+  for (let i=0; i<110; i++) {
+    const x = rand()*421, y = 5+rand()*246;
+    if (y > 21 && y < 205 && x > 14 && x < 398) continue;
+    tree(g,x,y,4+Math.floor(rand()*6), i%3 === 0);
+  }
+  const houses = [[9,75],[28,80],[46,72],[9,86],[268,21],[286,21],[303,21],[323,22],[347,16]];
+  for (const [x,y] of houses) building(g,x,y,12,10,y%2 ? '#ca9a66' : '#be7860','#935d4e');
+  building(g, 216, 190, 34, 20, '#c19e65', '#946e4b');
+  building(g, 262, 187, 28, 20, '#93a39d', '#627c78');
+  for (let i = 0; i < 6; i++) container(g, 300 + i%3*12, 193+Math.floor(i/3)*8, ['#cfad64','#b37962','#6f9d98'][i%3]);
+
+  if (sites.rail) {
+    box(g, '#a99f83', 1, 35, 355, 46);
+    box(g, '#b6ab8d', 2, 36, 352, 3);
+    for (let lane = 0; lane < sites.rail.slots; lane++) {
+      const y = 45 + lane*8;
+      const start = lane ? 52 : 0;
+      for (let x = start; x < 345; x += 5) box(g, '#6e6458', x, y - 2, 2, 7);
+      box(g, '#6d7778', start, y - 1, 345-start, 1);
+      box(g, '#d6d7c6', start, y, 345-start, 1);
+      box(g, '#555d5e', start, y + 3, 345-start, 1);
+    }
+    building(g, 199, 74, 43, 18, '#cc9563','#9a654b');
+    for (let i = 0; i < 7; i++) container(g, 250+i*13, 82, ['#bf7864','#8e9b65','#789d9d'][i%3]);
+  } else future(g, 64, 39, 277, 49);
+
+  if (sites.air) {
+    box(g, '#b0aa8a', 20, 116, 341, 24);
+    box(g, '#475656', 22, 118, 337, 20);
+    box(g, '#74817a', 23, 120, 336, 1);
+    box(g, '#74817a', 23, 135, 336, 1);
+    for (let x = 42; x < 346; x += 15) box(g, '#dad8b5', x, 128, 7, 1);
+    for (const x of [25, 349]) for (let y=121; y<135; y+=3) box(g, '#e3dbb6', x, y, 7, 1);
+    box(g, '#878f85', 31, 145, 314, 22);
+    box(g, '#989f92', 318, 136, 12, 17);
+    for (let x=40; x<334; x+=12) box(g, '#e2c06f', x, 151, 7, 1);
+    box(g, '#aab1a1', 54, 165, 212, 18);
+    box(g, '#818c83', 54, 181, 212, 2);
+    for (let i=0; i<sites.air.slots; i++) {
+      const x = 77+i*52;
+      box(g, '#d9ba69', x-12, 179, 24, 1);
+      box(g, '#d9ba69', x, 170, 1, 10);
+    }
+    building(g, 25, 171, 31, 20, '#93adaa','#647774');
+    building(g, 282, 154, 31, 19, '#a9b4ab','#6b8786');
+  } else future(g, 21, 115, 339, 61);
+
+  for (let i=0; i<25; i++) {
+    const x = 8 + rand()*183, y = 196+rand()*43;
+    if (x > 18 && x < 80 && y < 205) continue;
+    tree(g,x,y,5+Math.floor(rand()*6),i%3===0);
+  }
+  if (!sites.sea) future(g, 341, 167, 67, 36);
+  g.restore();
+
+  if (sites.sea) {
+    box(g, '#52665f', 344, 198, 93, 17);
+    box(g, '#a7ad97', 339, 183, 98, 24);
+    box(g, '#e0c881', 340, 205, 97, 2);
+    building(g, 356, 169, 39, 19, '#82aaa4','#5a7b75');
+    for (let i=0; i<8; i++) container(g, 350+i%4*13, 195+Math.floor(i/4)*8, ['#c77d66','#729fb2','#c6ad65'][i%3]);
+    for (let lane=0;lane<sites.sea.slots;lane++) {
+      const y=212+lane*15;
+      box(g, '#5a6a65', 419, y+4, 70, 5);
+      box(g, '#b0b39b', 417, y, 72, 6);
+      for (let x=426;x<487;x+=9) box(g, '#e2c980', x, y+5, 4, 1);
+    }
+    for (const x of [408,432]) {
+      box(g, '#656957', x+1, 200, 11, 4);
+      box(g, '#987640', x, 174, 4, 29);
+      box(g, '#efbf66', x+1, 175, 2, 24);
+      box(g, '#deb060', x-3, 174, 20, 3);
+      box(g, '#536a67', x+15, 177, 1, 10);
+      box(g, '#394e4a', x+13, 186, 4, 2);
+    }
+  }
+}
+function plane(g, x, y, large, flip) {
+  g.save();
+  g.translate(Math.round(x),Math.round(y));
+  g.scale(flip?-1:1,1);
+  const n = large ? 15 : 11;
+  box(g, 'rgba(34,57,51,.35)', -n+2, 2, n*2, 4);
+  poly(g, '#b5c8bd', [[-4,0],[3,-10],[7,-10],[5,0],[6,10],[1,10]]);
+  box(g, '#f2e9ce', -n,-2,n*2-2,5);
+  box(g, '#fff5dc', -n,-2,n*2-3,1);
+  box(g, '#e3d4af', n-3,-1,4,3);
+  box(g, '#3e6369', n-6,-1,2,3);
+  box(g, '#d58d64', -n,-3,4,7);
+  box(g, '#d28359', 1,5,5,2);
+  box(g, '#d28359', 1,-7,5,2);
+  g.restore();
+}
+function ship(g,x,y,large,flip) {
+  g.save();
+  g.translate(Math.round(x),Math.round(y));
+  g.scale(flip?-1:1,1);
+  const n = large ? 26 : 21;
+  poly(g,'#163e50',[[-n,6],[n-4,6],[n+2,0],[n-6,-7],[-n,-7]]);
+  poly(g,'#b75e45',[[-n,-6],[n-6,-6],[n,0],[n-5,5],[-n,5]]);
+  box(g,'#cebd94',-n+2,-4,n*2-11,8);
+  for (let i=-n+11; i<n-7; i+=7) {
+    box(g,i%2 ? '#6e9695':'#ac7058',i,-3,6,6);
+    box(g,'rgba(255,255,255,.24)',i,-3,6,1);
+  }
+  box(g,'#ede3c7',-n+2,-4,7,7);
+  box(g,'#869d9e',-n+3,-3,5,2);
+  g.restore();
+}
+function train(g,x,y,large) {
+  const cars=large?4:3;
+  for (let i=0;i<cars;i++) {
+    box(g,'#404e48', x-i*13-10,y+2,13,3);
+    box(g,i%2?'#a77c62':'#7d9992',x-i*13-9,y-2,11,5);
+    box(g,'#ced3aa',x-i*13-9,y-2,11,1);
+  }
+  box(g,'#344b47',x+4,y-3,14,8);
+  box(g,'#ce9561',x+5,y-3,12,5);
+  box(g,'#f0c87a',x+13,y-2,3,3);
+  box(g,'#5c736d',x+8,y-2,3,2);
+}
+function mix(a,b,p) { return a+(b-a)*p; }
+function placeVehicle(key, v, slot, time) {
+  const t=v.task;
+  const p=t?.until ? Math.max(0, Math.min(1, (time-t.start)/(t.until-t.start))) : 0;
+  const out=t?.phase==='outbound', moving=out || t?.phase==='inbound';
+  switch (key) {
+    case 'air':
+      if (moving) {
+        const run = out ? p : 1-p;
+        const x = out ? mix(31,566,run) : mix(31,548,run);
+        plane(ctx,x,mix(128,108,Math.max(0,run-.55)*2),v.type,!out);
+      } else plane(ctx, 77+52*slot, 174,v.type,true);
+      break;
+    case 'sea':
+      if (moving) {
+        const at=out?p:1-p, x=mix(453,549,at), y=mix(221+slot*15,255+slot*4,at);
+        box(ctx,'#4e9a9f',x+(out?-43:23),y-2,20,1);
+        ship(ctx,x,y,v.type,!out);
+      } else ship(ctx,455,221+slot*15,v.type,false);
+      break;
+    case 'rail':
+      if (moving) {
+        const at=out?p:1-p;
+        train(ctx,mix(143,-22,at),45+slot*8,v.type);
+      } else train(ctx,143,45+slot*8,v.type);
+      break;
+  }
+}
+function renderWorld(now, s) {
+  const sites = s?.terminals || { sea: { slots: 2, fleet: [] }, air: { slots: 2, fleet: [] }, rail: { slots: 2, fleet: [] } };
+  buildMap(sites);
+  ctx.drawImage(ground,0,0);
+  const t = now/1000;
+  for (let i=0;i<23;i++) {
+    const h=(i*17)%51;
+    const x=i%3===0 ? 439+(i*41)%72 : (i*71)%W;
+    const y=i%3===0 ? 10+(i*29)%151 : 247+h;
+    if (y<256 && x<220) continue;
+    const length=5+Math.floor((Math.sin(t*.85+i*3)+1)*5);
+    box(ctx,'rgba(123,186,183,.36)',x+Math.sin(t*.4+i)*4,y,length,1);
+  }
+  if (!s) {
+    plane(ctx, 81,174,false,true);
+    ship(ctx,454,221,false,false);
+    ship(ctx,455,236,true,true);
+    train(ctx,143,45,false);
+  }
+  for (const [key,site] of Object.entries(sites)) {
+    const onSite=site.fleet.filter(v => usesSpace(v.task));
+    if (!onSite.length && site.fleet.some(v=>!v.task)) onSite.push(site.fleet.find(v=>!v.task));
+    for (const v of onSite) placeVehicle(key,v,v.task?.slot ?? 0,s ? Math.max(s.t, Date.now()/1000-s.started) : 0);
+    if (s && site.fleet.some(v=>v.task?.phase==='inbound-ready') && key==='sea') ship(ctx,495,268,false,true);
+  }
+  const day = s ? ((s.t+508)%1440)/1440 : .38;
+  const darkness = Math.max(0, Math.cos(day*2*Math.PI) - .4)*.58;
+  if (darkness > .01) box(ctx,'rgba(12,30,51,'+darkness+')',0,0,W,H);
+}
+
+const SAVE_KEY = 'cargo-junction-v1';
+const byId = id => document.getElementById(id);
+const app = byId('page');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const views = { home: 'Terminal view', contracts: 'Contracts', shipments: 'Shipments', fleet: 'Fleet', upgrades: 'Expansion' };
+const credits = value => '₡' + value.toLocaleString('en-US');
+let game = null;
+let view = 'start';
+let filter = 'all';
+let lastSave = '';
+let canSave = true;
+let catching = false;
+let toastTimer;
+let lastFrame = -Infinity;
+
+function loadSave(raw) {
+  try {
+    const record = JSON.parse(raw);
+    if (record?.version === 1 && Number.isFinite(record.started) && record.terminals[record.start]) return record;
+  } catch { /* A missing or unreadable save leads to the start screen. */ }
+  return null;
+}
+try {
+  lastSave = localStorage.getItem(SAVE_KEY);
+  game = loadSave(lastSave);
+} catch { canSave = false; }
+
+function save() {
+  if (!game || !canSave) return;
+  try {
+    const raw = JSON.stringify(game);
+    localStorage.setItem(SAVE_KEY, raw);
+    lastSave = raw;
+  } catch {
+    canSave = false;
+    toast('Save storage is unavailable in this browser.');
+  }
+}
+function toast(message) {
+  byId('toast').textContent = message;
+  byId('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { byId('toast').hidden = true; }, 5100);
+}
+function clock() { return Math.floor(Date.now()/1000); }
+function targetTime() { return Math.max(game.t, clock() - game.started); }
+function elapsedText(seconds) {
+  const n = Math.max(0, Math.ceil(seconds));
+  if (n < 60) return n + 's';
+  return Math.floor(n/60) + 'm' + (n%60 ? ' ' + n%60 + 's' : '');
+}
+function gameTime(value) {
+  const minutes = (value + 508) % 1440;
+  return String(Math.floor(minutes/60)).padStart(2,'0') + ':' + String(minutes%60).padStart(2,'0');
+}
+function action(type, label, val = '', disabled = false) {
+  return `<button type="button" class="action" data-action="${type}" data-val="${val}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+}
+function card(body) { return `<article class="card">${body}</article>`; }
+function section(title, body) { return `<section class="section"><h3>${title}</h3>${body}</section>`; }
+function grid(cards) { return `<div class="grid">${cards.join('')}</div>`; }
+function badge(text) { return `<span class="badge">${text}</span>`; }
+function countdown(at) { return `<span class="number" data-count="${at}">${elapsedText(at-game.t)}</span>`; }
+function clientLine(client) {
+  const c = CLIENTS[client];
+  return `<div class="client"><span class="monogram ${c.color}" aria-hidden="true">${c.mark}</span>${c.name}</div>`;
+}
+function head(title, kicker = '') {
+  return `<header class="page-head"><div>${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h2 tabindex="-1" id="screen-title">${title}</h2></div>
+    <button class="plain" data-view-to="home">← Terminal</button></header>`;
+}
+function gateState(site) {
+  return site.fleet.find(v => v.task && ['inbound','outbound'].includes(v.task.phase))?.task;
+}
+function queueCount(site) {
+  return site.fleet.filter(v => v.task && ['ready','inbound-ready'].includes(v.task.phase)).length;
+}
+function statusLine(vehicle, site) {
+  const task = vehicle.task;
+  if (!task) return 'Ready for work';
+  if (task.phase === 'inbound-ready') return placeUsed(site) >= site.slots ? 'Waiting for a space to unload' : 'Waiting to arrive';
+  const phase = phaseNames[task.phase];
+  return task.until ? phase + ' · ' + countdown(task.until) : phase;
+}
+function renderHeader() {
+  byId('stats').hidden = !game;
+  byId('menu-toggle').hidden = !game;
+  document.querySelector('.brand').disabled = !game;
+  if (!game) return;
+  byId('cash').textContent = credits(game.cash);
+  byId('rank').textContent = RANKS[rankIndex(game)].name + ' · ' + game.rep;
+  byId('clock').textContent = gameTime(game.t);
+  for (const button of byId('drawer').querySelectorAll('[data-view-to]')) {
+    if (button.dataset.viewTo === view) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  byId('menu-active').textContent = game.shipments.length || '';
+}
+function renderHome() {
+  byId('map-head').hidden = !game;
+  if (!game) return;
+  const first = !game.delivered && !game.shipments.length;
+  const sites = Object.entries(MODES).map(([key, mode]) => {
+    const site = game.terminals[key];
+    const gate = site && gateState(site);
+    const queued = site && queueCount(site);
+    const descr = site ? (gate ? (gate.phase === 'inbound' ? 'Arrival in progress' : 'Departure in progress') :
+      queued ? queued + ' waiting' : placeUsed(site) ? 'Handling cargo' : 'Open') : 'Build terminal';
+    return `<button data-view-to="${site ? 'fleet' : 'upgrades'}"><strong>${mode.terminal}</strong><small>${descr}</small></button>`;
+  });
+  byId('ops').innerHTML = `<button data-view-to="contracts"><strong>${first ? 'Find your first contract' : 'Open contract board'} →</strong>
+    <small>${game.shipments.length} active · ${game.delivered} delivered</small></button>${sites.join('')}`;
+  byId('hint').textContent = catching ? 'Processing the time you were away…' :
+    first ? 'Choose a shipment on the contract board. Your starter vehicle is ready.' :
+    !canSave ? 'Local saves are unavailable in this browser.' : '';
+  byId('hint').hidden = !byId('hint').textContent;
+}
+function renderContracts() {
+  const unlocked = JOBS.filter(j => rankIndex(game) >= CLIENTS[j.client].rank);
+  const shown = filter === 'all' ? unlocked.filter(job => !fits(game,job)) : unlocked;
+  const available = unlocked.filter(j => !fits(game,j)).length;
+  const next = RANKS[rankIndex(game)+1];
+  const tabs = `<div class="tabbar" aria-label="Filter contracts">
+    <button data-action="filter" data-val="all" aria-pressed="${filter==='all'}">Ready to book · ${available}</button>
+    <button data-action="filter" data-val="unlocked" aria-pressed="${filter==='unlocked'}">All unlocked · ${unlocked.length}</button></div>`;
+  const offers = shown.map(job => {
+    const locked = fits(game,job);
+    const eta = locked ? null : forecast(game,job);
+    const full = game.shipments.length >= ACTIVE_LIMIT;
+    const late = job.window && eta !== null && eta > job.window;
+    const via = job.legs.length > 1 ? ' → Junction → ' : ' → ';
+    return card(`${clientLine(job.client)}<h3>${job.title}</h3>
+      <p>${job.volume} cargo units · ${job.cargo}</p>
+      <p class="route"><strong>${job.from}</strong>${via}<strong>${job.to}</strong></p>
+      ${job.legs.map(([key]) => badge(MODES[key].name)).join('')}
+      <div class="totals"><span class="credit">${credits(job.pay)}</span>
+      <small class="${late ? 'accent' : 'secondary'}">${job.bonus ? '+' + credits(job.bonus) + ' within ' + elapsedText(job.window) : 'Standard delivery'}</small></div>
+      <p class="${late ? 'accent' : ''}">${locked || (full ? 'Active shipment limit reached' : eta === null ? 'Delivery estimate unavailable' : 'Estimated delivery in ' + elapsedText(eta) + (late ? ' · bonus at risk' : ''))}</p>
+      ${action('accept','Accept & dispatch',job.id,Boolean(locked || full || catching))}`);
+  });
+  const recurring = recurringJob(game);
+  const agreement = hasAgreement(game)
+    ? `<div class="row"><div><strong>Scheduled island restock</strong><p>${credits(recurring.pay)} per delivery · Every ${elapsedText(RECURRING_INTERVAL)} when capacity allows</p></div>
+       ${action('recurring',game.agreement.enabled ? 'Pause' : 'Schedule','',catching)}</div>
+       <p class="secondary">${game.agreement.enabled ? (game.shipments.some(t=>t.recurring) ? 'Shipment in progress' : 'Next booking in ' + countdown(game.agreement.due)) : 'Schedule to dispatch this shipment automatically, including while away.'}</p>`
+    : `<p class="secondary">Complete 3 jobs for Harbor & Field Supply to earn a scheduled island delivery. ${game.clients.harbor || 0}/3 completed.</p>`;
+  return head('Contracts', 'Contract board') + tabs + (offers.length ? grid(offers) :
+    '<p class="notice">No offers match your current fleet. See all unlocked contracts for the equipment they require.</p>') +
+    `<details ${hasAgreement(game) ? 'open' : ''}><summary>Recurring agreement</summary><div class="notice">${agreement}</div></details>` +
+    (next ? section('Next reputation rank',
+      `<p class="secondary">${next.name} opens at ${next.at} reputation. New clients include ${Object.values(CLIENTS).filter(c=>c.rank===rankIndex(game)+1).map(c=>c.name).join(' and ')}.</p>`) : '');
+}
+function renderShipments() {
+  const active = game.shipments.map(trip => {
+    const job = JOB_INDEX[trip.job];
+    const [key] = job.legs[trip.leg];
+    const site = game.terminals[key];
+    const vehicle = site.fleet.find(v=>v.task?.trip===trip.id && v.task.leg===trip.leg);
+    const state = vehicle ? statusLine(vehicle,site) : trip.leg ? 'At Junction · waiting for onward transport' : 'Waiting for available vehicle or space';
+    const route = job.legs.map(([m],i)=>`<span class="chip" ${i===trip.leg?'data-live':''}>${MODES[m].name}${i<trip.leg?' ✓':''}</span>`).join('');
+    const deadline = trip.taken + job.window;
+    return card(`${clientLine(job.client)}<h3>${job.title}</h3><p>${job.from} → ${job.to}</p>
+      <div class="track">${route}${trip.recurring?badge('Scheduled'):''}</div>
+      <p>${state}</p>${job.bonus ? `<p class="accent">${game.t>deadline ? 'Bonus window closed' : 'Bonus window · '+countdown(deadline)}</p>` : ''}`);
+  });
+  const delivered = game.history.map(row => {
+    const job = JOB_INDEX[row.job];
+    return `<div class="row"><div><strong>${job.title}</strong><p class="secondary">${CLIENTS[job.client].name} · ${elapsedText(row.elapsed)}${row.bonus ? ' · On-time bonus included' : ''}${row.recurring?' · Scheduled':''}</p></div>
+      <span class="credit">${credits(row.pay)}</span></div>`;
+  }).join('');
+  return head('Shipments', game.delivered + ' delivered · ' + credits(game.earned) + ' earned') +
+    section('In progress · ' + game.shipments.length, active.length ? grid(active) :
+      '<p class="notice">No active shipments. Book a delivery from the contract board.</p>') +
+    section('Recent deliveries', delivered ? `<div class="card">${delivered}</div>` : '<p class="secondary">Delivered cargo will appear here.</p>');
+}
+function renderFleet() {
+  const cards = Object.entries(game.terminals).map(([key,site]) => {
+    const mode = MODES[key];
+    const gate = gateState(site);
+    const rows = site.fleet.map((v,i) =>
+      `<div class="row"><div><strong>${mode.types[v.type].name} ${String(i+1).padStart(2,'0')}</strong>
+      <p>Capacity ${mode.types[v.type].capacity} · ${statusLine(v,site)}</p></div></div>`).join('');
+    const buys = mode.types.map((type,i) => {
+      const needsRank = i && rankIndex(game)<1;
+      return `<div class="row"><div><strong>${type.name}</strong><p>Capacity ${type.capacity}${needsRank ? ' · Regional rank' : ''}</p></div>
+        ${action('buy',credits(type.price),key+'/'+i,Boolean(needsRank || game.cash<type.price || site.fleet.length>=MAX_FLEET || catching))}</div>`;
+    }).join('');
+    return card(`<p class="kicker">${mode.name}</p><h3>${mode.terminal}</h3>
+      <p>${mode.entry}: ${gate ? (gate.phase==='inbound'?'Arriving':'Departing')+' · '+countdown(gate.until) : 'Clear'} · ${queueCount(site)} queued</p>
+      <p>${placeUsed(site)}/${site.slots} ${mode.spaces.toLowerCase()} occupied</p>
+      <div class="fleet-meta">${rows}</div>
+      <details><summary>Add a vehicle · ${site.fleet.length}/${MAX_FLEET}</summary>${buys}</details>`);
+  });
+  return head('Fleet & traffic') + grid(cards) +
+    '<p class="notice section">Each terminal can move one vehicle through its shared access at a time. Vehicles can load or unload in separate spaces while the next movement takes place.</p>';
+}
+function renderUpgrades() {
+  const cards = Object.entries(MODES).map(([key,mode]) => {
+    const site = game.terminals[key];
+    if (!site) return card(`<p class="kicker">${mode.name}</p><h3>Build ${mode.terminal}</h3>
+      <p>Open ${mode.name.toLowerCase()} contracts with one ${mode.types[0].name.toLowerCase()} and one handling space.</p>
+      ${action('build','Build · '+credits(mode.unlock),key,game.cash<mode.unlock || catching)}`);
+    return card(`<p class="kicker">${mode.name}</p><h3>${mode.terminal}</h3>
+      <div class="row"><div><strong>${mode.spaces}</strong><p>${site.slots} available · ${placeUsed(site)} occupied</p></div>
+      ${action('space',site.slots>=MAX_SPACES?'Max':'+1 · '+credits(spaceCost(key,site)),key,site.slots>=MAX_SPACES||game.cash<spaceCost(key,site)||catching)}</div>
+      <div class="row"><div><strong>${mode.entry}</strong><p>${gateRate(key,site.gate)} moves / game hr${site.gate<MAX_GATE_LEVEL ? ' → '+gateRate(key,site.gate+1) : ''}</p></div>
+      ${action('gate',site.gate>=MAX_GATE_LEVEL?'Max':credits(gateCost(site)),key,site.gate>=MAX_GATE_LEVEL||game.cash<gateCost(site)||catching)}</div>`);
+  });
+  return head('Terminal expansion') + grid(cards) + '<p class="notice section">A movement is one arrival or one departure. Upgrading shared access shortens the gap between movements. One game hour takes one real minute.</p>';
+}
+const renderers = { contracts: renderContracts, shipments: renderShipments, fleet: renderFleet, upgrades: renderUpgrades };
+function render({ focus = false, replace = true } = {}) {
+  document.body.dataset.view = view;
+  renderHeader();
+  byId('welcome').hidden = Boolean(game);
+  byId('ops').hidden = !game;
+  byId('home').hidden = Boolean(renderers[view]);
+  app.hidden = !renderers[view];
+  if (!renderers[view]) { renderHome(); return; }
+  if (!replace) return;
+  const previous = document.activeElement;
+  const { action: oldAction, val: oldVal } = previous?.dataset || {};
+  const details = [...app.querySelectorAll('details')].map(item=>item.open);
+  app.innerHTML = renderers[view]();
+  if (!focus) {
+    [...app.querySelectorAll('details')].forEach((item,i)=>{ if (details[i] !== undefined) item.open = details[i]; });
+    if (oldAction) {
+      const next = [...app.querySelectorAll('button[data-action]')].find(b=>b.dataset.action===oldAction && b.dataset.val===oldVal);
+      if (next && !next.disabled) next.focus({ preventScroll:true });
+    }
+  } else byId('screen-title').focus({ preventScroll:true });
+}
+function goto(to) {
+  if (!game || !Object.hasOwn(views,to)) return;
+  toggleDrawer(false);
+  view = to;
+  render({ focus: true });
+  if (to==='home') byId('terminal-name').focus({preventScroll:true});
+  window.scrollTo(0, 0);
+}
+function toggleDrawer(open) {
+  byId('drawer').hidden = !open;
+  byId('menu-toggle').setAttribute('aria-expanded',String(open));
+  if (open) byId('drawer').querySelector('[data-view-to]').focus();
+}
+function transact(kind,val) {
+  if (kind==='start' && !game && ['air','sea'].includes(val)) {
+    game = newGame(val,clock());
+    save();
+    goto('home');
+    if (!canSave) toast('Local saves are unavailable in this browser.');
+    return;
+  }
+  if (!game || catching) return;
+  if (kind==='filter') {
+    filter=val;
+    render();
+    return;
+  }
+  advance(game,targetTime());
+  if (kind==='accept' && JOB_INDEX[val]) {
+    const trip = take(game,JOB_INDEX[val]);
+    if (!trip) return render();
+    toast('Booked · ' + JOB_INDEX[val].title);
+  } else if (kind==='recurring' && hasAgreement(game)) {
+    game.agreement.enabled=!game.agreement.enabled;
+    if (game.agreement.enabled) game.agreement.due=game.t;
+    toast(game.agreement.enabled ? 'Island restock scheduled' : 'Future island restocks paused');
+  } else if (['build','space','gate','buy'].includes(kind)) {
+    const [key,tier] = val.split('/');
+    const mode = MODES[key];
+    const site = game.terminals[key];
+    if (!mode) return;
+    if (kind==='build' && !site && game.cash>=mode.unlock) {
+      game.cash -= mode.unlock;
+      game.terminals[key]=terminal();
+      toast(mode.terminal+' is open');
+    } else if (kind==='space' && site && site.slots<MAX_SPACES && game.cash>=spaceCost(key,site)) {
+      game.cash -= spaceCost(key,site);
+      site.slots++;
+      toast(mode.spaces+' expanded');
+    } else if (kind==='gate' && site && site.gate<MAX_GATE_LEVEL && game.cash>=gateCost(site)) {
+      game.cash -= gateCost(site);
+      site.gate++;
+      toast(mode.entry+' upgraded');
+    } else if (kind==='buy' && site && mode.types[tier] && game.cash>=mode.types[tier].price &&
+      (tier==='0'||rankIndex(game)>0) && site.fleet.length<MAX_FLEET) {
+      game.cash -= mode.types[tier].price;
+      site.fleet.push({ type:Number(tier), task:null });
+      toast(mode.types[tier].name+' added');
+    } else return render();
+  } else return;
+  startEvents(game);
+  save();
+  render();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.id==='menu-toggle') toggleDrawer(byId('drawer').hidden);
+  else if (b?.dataset.viewTo) goto(b.dataset.viewTo);
+  else if (b?.dataset.action) transact(b.dataset.action,b.dataset.val);
+  else if (!byId('drawer').hidden && !e.target.closest('#drawer')) toggleDrawer(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key!=='Escape' || !game) return;
+  if (!byId('drawer').hidden) { toggleDrawer(false); byId('menu-toggle').focus(); }
+  else if (view!=='home') goto('home');
+});
+function tick() {
+  if (!game || catching) return;
+  const first = game.delivered;
+  const changed = advance(game,targetTime(),900);
+  if (changed) {
+    save();
+    render();
+    if (game.delivered>first) toast('Delivered · ' + credits(game.history[0].pay));
+  } else {
+    byId('clock').textContent = gameTime(game.t);
+    for (const node of document.querySelectorAll('[data-count]')) node.textContent=elapsedText(Number(node.dataset.count)-game.t);
+  }
+}
+function syncOffline() {
+  if (!game || catching) return;
+  const end=targetTime();
+  const delta=end-game.t;
+  if (delta<10) { tick(); return; }
+  catching=true;
+  const first=game.delivered, initial=game.earned;
+  const snapshot=game;
+  function batch() {
+    if (game!==snapshot) { catching=false; return syncOffline(); }
+    advance(game,end,900);
+    if (game.t<end) { render(); setTimeout(batch,0); return; }
+    catching=false;
+    save();
+    render();
+    if (game.delivered>first) toast('While you were away · '+(game.delivered-first)+' delivered · '+credits(game.earned-initial));
+  }
+  batch();
+}
+window.addEventListener('storage', event => {
+  if (event.key!==SAVE_KEY || event.newValue===lastSave) return;
+  const other = loadSave(event.newValue);
+  if (!other) return;
+  game=other;
+  lastSave=event.newValue;
+  if (view==='start') view='home';
+  if (!catching) { render(); syncOffline(); }
+});
+window.addEventListener('pagehide', () => { if (game && !catching) { advance(game,targetTime(),900); save(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncOffline(); });
+setInterval(() => { if (!document.hidden) tick(); }, 250);
+function frame(now) {
+  if (!byId('home').hidden && now-lastFrame >= (reducedMotion.matches?400:50)) {
+    renderWorld(now,game);
+    lastFrame=now;
+  }
+  requestAnimationFrame(frame);
+}
+if (game) { view='home'; syncOffline(); }
+render();
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
